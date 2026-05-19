@@ -1,0 +1,1337 @@
+# =============================================================================
+# Dashboard: Dom 2.0
+# Autor:     pierwsza wersja, vanilla Home Assistant (bez HACS)
+# Layout:    sections (portrait-first, mobile-first)
+# Wersja HA: testowane pod HA Core 2026.x (sections view, tap_action: perform-action)
+#
+# Jak wgrac (wariant A - szybki, rekomendowany na start):
+#   1. Settings -> Dashboards -> Add dashboard -> "New dashboard from scratch"
+#      Tytul: "Dom 2.0", URL: dom-2-0, Ikona: mdi:home-variant
+#   2. Otworz nowy dashboard, kliknij olowek (Edit), trzy kropki (...) ->
+#      "Raw configuration editor"
+#   3. Wklej CALA zawartosc tego pliku zaczynajac od linii "title:" ponizej,
+#      bez tego naglowkowego bloku komentarzy.
+#   4. Save.
+#
+# Jak wgrac (wariant B - przez configuration.yaml, do version control):
+#   Patrz blok zakomentowany na koncu pliku.
+#
+# Konwencje w tym pliku:
+#   - Kazda sekcja ma komentarz # === SEKCJA: ... ===
+#   - Conditional cards (warunki) maja komentarz wyjasniajacy co je odpala
+#   - Miejsca pod opcjonalne custom cards (mushroom/button-card) sa oznaczone
+#     komentarzem # OPCJA-V2:
+#   - Encje pisane z pelna sciezka, bez aliasow
+# =============================================================================
+
+title: Dom 2.0
+views:
+
+  # ==========================================================================
+  # WIDOK 1: DOM (Overview)
+  # Cel: glanc w 2 sekundy "czy wszystko OK?". Tylko informacja + nawigacja,
+  #      zero akcji wykonawczych.
+  # ==========================================================================
+  - title: Dom
+    path: dom
+    icon: mdi:home-variant
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # SEKCJA A: ALERTY (conditional)
+      # Cala sekcja znika, gdy zaden alert nie jest aktywny. To celowe -
+      # pusty Dom = spokoj. NIE pokazujemy detekcji garaz, bo binary_sensors
+      # sa "zamrozone w on" przy unavailable kamerze (falszywe P0).
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+
+          # Alarm NIBE
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.nibe_s1156_13_em_3x400v_alarm
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.nibe_s1156_13_em_3x400v_alarm
+              name: ALARM NIBE
+              icon: mdi:alert-octagon
+              color: red
+              vertical: false
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/nibe
+
+          # NIBE offline
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.nibe_s1156_13_em_3x400v_lacznosc
+                state: "off"
+            card:
+              type: tile
+              entity: binary_sensor.nibe_s1156_13_em_3x400v_lacznosc
+              name: NIBE - brak lacznosci
+              icon: mdi:lan-disconnect
+              color: red
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/nibe
+
+          # Uptime alert aktywny
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: input_boolean.uptime_alert_aktywny
+                state: "on"
+            card:
+              type: tile
+              entity: input_boolean.uptime_alert_aktywny
+              name: Uptime alert
+              icon: mdi:alert
+              color: orange
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/system
+
+          # Tresc ostatniego alertu Uptime (markdown, bo to free text)
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: input_boolean.uptime_alert_aktywny
+                state: "on"
+            card:
+              type: markdown
+              content: |
+                **Ostatni alert:** {{ states('input_text.uptime_ostatni_alert') }}
+
+          # Czlowiek przy domu - droga
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_smart_motion_human
+                state: "on"
+            card:
+              type: picture-glance
+              title: Czlowiek - Droga
+              camera_view: live
+              camera_image: camera.hdw3849_droga_main
+              entities: []
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/kamery
+
+          # Pojazd przy domu - droga
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_smart_motion_vehicle
+                state: "on"
+            card:
+              type: picture-glance
+              title: Pojazd - Droga
+              camera_view: live
+              camera_image: camera.hdw3849_droga_main
+              entities: []
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/kamery
+
+          # Czlowiek przy domu - podworko
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_smart_motion_human
+                state: "on"
+            card:
+              type: picture-glance
+              title: Czlowiek - Podworko
+              camera_view: live
+              camera_image: camera.hdw3849_podworko_main
+              entities: []
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/kamery
+
+          # Pojazd przy domu - podworko
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_smart_motion_vehicle
+                state: "on"
+            card:
+              type: picture-glance
+              title: Pojazd - Podworko
+              camera_view: live
+              camera_image: camera.hdw3849_podworko_main
+              entities: []
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/kamery
+
+          # HA Core update dostepny
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.home_assistant_core_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.home_assistant_core_update
+              name: HA Core - aktualizacja
+              icon: mdi:home-assistant
+              color: blue
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/system
+
+          # Awarie Shelly Okap (zbiorczy alert: dowolna z 4 = on)
+          # Uzywamy condition: or, zeby jeden conditional pokrywal cala awarie.
+          - type: conditional
+            conditions:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przegrzanie
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przeciazenie_mocowe
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przeciazenie_pradowe
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przepiecie
+                    state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.shelly_okap_przegrzanie
+              name: Shelly Okap - awaria
+              icon: mdi:alert-circle
+              color: red
+              tap_action:
+                action: navigate
+                navigation_path: /dashboard-dom-2-0/kuchnia
+
+      # ----------------------------------------------------------------------
+      # SEKCJA B: POGODA I WARUNKI
+      # Pelnoszerokosciowa karta pogody + 2 male kafle: salon i na zewnatrz.
+      # Temperatura zewnetrzna z NIBE BT1, bo to faktyczny pomiar przy domu,
+      # nie prognoza meteo.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Pogoda i warunki
+            heading_style: title
+            icon: mdi:weather-partly-cloudy
+
+          - type: weather-forecast
+            entity: weather.forecast_pogoda
+            forecast_type: daily
+            show_current: true
+            show_forecast: true
+            # UWAGA: jesli karta nie pokazuje prognozy, to kwestia integracji
+            # weather.forecast_pogoda, nie YAML-a. Wtedy do A/B z weather.forecast_dom.
+
+          # Rzad 2 malych kafli
+          - type: tile
+            entity: sensor.czujka_tuya_temperatura
+            name: Salon
+            icon: mdi:sofa
+            features:
+              - type: numeric-input
+                # placeholder, nie wykorzystywany - tile potrzebuje features pustego array
+            features_position: bottom
+            # Wyswietla glowna wartosc temperatury. Wilgotnosc dorzucamy ponizej.
+
+          - type: tile
+            entity: sensor.czujka_tuya_wilgotnosc
+            name: Wilg. salon
+            icon: mdi:water-percent
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_current_outdoor_temperature_bt1
+            name: Na zewnatrz
+            icon: mdi:thermometer
+
+          # OPCJA-V2: zamiast 3 osobnych kafli salonu+wilg+zewn., wstawic
+          # mushroom-template-card z 3 wartosciami w jednym kompaktowym widoku.
+
+      # ----------------------------------------------------------------------
+      # SEKCJA C: SKROTY (nawigacja, BEZ akcji wykonawczych)
+      # Trzy duze kafle. Etykieta dynamiczna pokazuje stan, kliknicie -> widok.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Skroty
+            heading_style: title
+            icon: mdi:arrow-right-circle
+
+          # Skrot Kamery - badge'a "liczba detekcji" nie ma w vanilla tile,
+          # wiec uzywamy podtytulu z template przez markdown lub po prostu
+          # statycznego napisu + ikona zmieniajaca kolor przy detekcji.
+          - type: tile
+            entity: binary_sensor.hdw3849_droga_smart_motion_human
+            name: Kamery
+            icon: mdi:cctv
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-dom-2-0/kamery
+            # Tile pokaze stan glownej encji (human=on/off). To wystarczy jako
+            # sygnal "cos sie dzieje". W v2 mozemy wstawic mushroom-template
+            # liczacy aktywne detekcje.
+
+          # Skrot Okap - pokazuje aktualny tryb okapu
+          - type: tile
+            entity: input_select.okap_tryb
+            name: Okap
+            icon: mdi:fan
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-dom-2-0/kuchnia
+            # Brak features akcji - na Dom NIE wlaczamy okapu. Pelne sterowanie
+            # tylko w widoku Kuchnia.
+
+          # Skrot NIBE - pokazuje moc chwilowa
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_instantaneous_used_power
+            name: NIBE
+            icon: mdi:heat-pump
+            tap_action:
+              action: navigate
+              navigation_path: /dashboard-dom-2-0/nibe
+
+      # ----------------------------------------------------------------------
+      # SEKCJA D: MINI-STATUS NIBE
+      # 4 wartosci w rzadzie (na mobile zlozy sie w 2x2).
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: NIBE - skrot
+            heading_style: title
+            icon: mdi:heat-pump-outline
+
+          - type: tile
+            entity: binary_sensor.nibe_s1156_13_em_3x400v_lacznosc
+            name: Lacznosc
+            icon: mdi:lan-connect
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_hot_water_temperature
+            name: CWU
+            icon: mdi:water-boiler
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_instantaneous_used_power
+            name: Moc
+            icon: mdi:flash
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_current_compressor_frequency
+            name: Sprezarka
+            icon: mdi:engine
+
+      # ----------------------------------------------------------------------
+      # SEKCJA E: MEDIA (conditional)
+      # Pokazuje sie tylko gdy cos gra lub jest pauza. TCL TV pomijamy
+      # (unavailable). Na Dom tylko informacja - bez kontrolek.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: conditional
+            conditions:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity: media_player.kuchnia
+                    state: playing
+                  - condition: state
+                    entity: media_player.kuchnia
+                    state: paused
+                  - condition: state
+                    entity: media_player.wiim_ultra
+                    state: playing
+                  - condition: state
+                    entity: media_player.wiim_ultra
+                    state: paused
+            card:
+              type: vertical-stack
+              cards:
+                - type: heading
+                  heading: Media
+                  heading_style: title
+                  icon: mdi:music
+                - type: tile
+                  entity: media_player.kuchnia
+                  name: Kuchnia
+                  icon: mdi:speaker
+                  tap_action:
+                    action: more-info
+                - type: tile
+                  entity: media_player.wiim_ultra
+                  name: WiiM Ultra
+                  icon: mdi:speaker
+                  tap_action:
+                    action: more-info
+
+  # ==========================================================================
+  # WIDOK 2: KAMERY
+  # Cel: live podglad + szybka kontrola detekcji + opcja swiatla/syreny.
+  # Garaz pominiety calkowicie (unavailable).
+  # ==========================================================================
+  - title: Kamery
+    path: kamery
+    icon: mdi:cctv
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: KAMERA DROGA
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Droga
+            heading_style: title
+            icon: mdi:road
+
+          - type: picture-glance
+            title: Droga - Live
+            camera_view: live
+            camera_image: camera.hdw3849_droga_main
+            entities:
+              - entity: light.hdw3849_droga_security_light
+                icon: mdi:lightbulb
+              - entity: switch.hdw3849_droga_siren
+                icon: mdi:bullhorn
+            tap_action:
+              action: more-info
+
+          # Aktywne detekcje - tylko gdy on, conditional na kazda
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_smart_motion_human
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_droga_smart_motion_human
+              name: Czlowiek
+              icon: mdi:human
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_smart_motion_vehicle
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_droga_smart_motion_vehicle
+              name: Pojazd
+              icon: mdi:car
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_motion_alarm
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_droga_motion_alarm
+              name: Ruch
+              icon: mdi:motion-sensor
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_cross_line_alarm
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_droga_cross_line_alarm
+              name: Cross-line
+              icon: mdi:vector-line
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_droga_cross_region_detection
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_droga_cross_region_detection
+              name: Cross-region
+              icon: mdi:selection-marker
+              color: orange
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: KAMERA PODWORKO
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Podworko
+            heading_style: title
+            icon: mdi:home-outline
+
+          - type: picture-glance
+            title: Podworko - Live
+            camera_view: live
+            camera_image: camera.hdw3849_podworko_main
+            entities:
+              - entity: light.hdw3849_podworko_security_light
+                icon: mdi:lightbulb
+              - entity: switch.hdw3849_podworko_siren
+                icon: mdi:bullhorn
+            tap_action:
+              action: more-info
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_smart_motion_human
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_podworko_smart_motion_human
+              name: Czlowiek
+              icon: mdi:human
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_smart_motion_vehicle
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_podworko_smart_motion_vehicle
+              name: Pojazd
+              icon: mdi:car
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_motion_alarm
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_podworko_motion_alarm
+              name: Ruch
+              icon: mdi:motion-sensor
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_cross_line_alarm
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_podworko_cross_line_alarm
+              name: Cross-line
+              icon: mdi:vector-line
+              color: orange
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.hdw3849_podworko_cross_region_detection
+                state: "on"
+            card:
+              type: tile
+              entity: binary_sensor.hdw3849_podworko_cross_region_detection
+              name: Cross-region
+              icon: mdi:selection-marker
+              color: orange
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: USTAWIENIA DETEKCJI (rozwijane / na koncu, bo rzadko uzywane)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Ustawienia detekcji
+            heading_style: subtitle
+            icon: mdi:tune
+
+          - type: entities
+            title: Droga
+            entities:
+              - entity: switch.hdw3849_droga_motion_detection
+                name: Motion detection
+              - entity: switch.hdw3849_droga_smart_motion_detection
+                name: Smart motion
+              - entity: light.hdw3849_droga_illuminator
+                name: Illuminator (IR)
+              - entity: light.hdw3849_droga_security_light
+                name: Security light
+              - entity: switch.hdw3849_droga_siren
+                name: Syrena
+            state_color: true
+
+          - type: entities
+            title: Podworko
+            entities:
+              - entity: switch.hdw3849_podworko_motion_detection
+                name: Motion detection
+              - entity: switch.hdw3849_podworko_smart_motion_detection
+                name: Smart motion
+              - entity: light.hdw3849_podworko_illuminator
+                name: Illuminator (IR)
+              - entity: light.hdw3849_podworko_security_light
+                name: Security light
+              - entity: switch.hdw3849_podworko_siren
+                name: Syrena
+            state_color: true
+
+  # ==========================================================================
+  # WIDOK 3: KUCHNIA
+  # Cel: pelne sterowanie okapem (Bieg I/II/Wyl), zuzycie energii, stan urzadzen.
+  # ==========================================================================
+  - title: Kuchnia
+    path: kuchnia
+    icon: mdi:silverware-fork-knife
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: STEROWANIE OKAPEM (najwazniejsza, na gorze)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Okap
+            heading_style: title
+            icon: mdi:fan
+
+          # Status trybu - duzy kafel statusu
+          - type: tile
+            entity: input_select.okap_tryb
+            name: Tryb okapu
+            icon: mdi:fan
+            color: accent
+
+          # Trzy przyciski akcji - wlaczamy skrypty
+          - type: tile
+            name: Bieg I
+            icon: mdi:fan-speed-1
+            tap_action:
+              action: perform-action
+              perform_action: script.okap_bieg_i
+            entity: script.okap_bieg_i
+            color: blue
+
+          - type: tile
+            name: Bieg II
+            icon: mdi:fan-speed-2
+            tap_action:
+              action: perform-action
+              perform_action: script.okap_bieg_ii
+            entity: script.okap_bieg_ii
+            color: indigo
+
+          - type: tile
+            name: Wylacz
+            icon: mdi:fan-off
+            tap_action:
+              action: perform-action
+              perform_action: script.okap_wylacz
+            entity: script.okap_wylacz
+            color: red
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: ZUZYCIE
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Zuzycie
+            heading_style: title
+            icon: mdi:flash
+
+          - type: tile
+            entity: sensor.shelly_okap_moc
+            name: Moc okapu
+            icon: mdi:flash
+
+          - type: tile
+            entity: sensor.shelly_okap_energia
+            name: Energia okapu
+            icon: mdi:lightning-bolt
+
+          # Wykres mocy - history-graph (vanilla, brzydsza ale wystarczy)
+          - type: history-graph
+            title: Moc okapu - 12h
+            hours_to_show: 12
+            entities:
+              - entity: sensor.shelly_okap_moc
+          # OPCJA-V2: mini-graph-card (HACS) zamiast history-graph - duzo
+          # ladniejszy, mniejszy, lepiej na mobile.
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: STAN URZADZEN
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Urzadzenia
+            heading_style: title
+            icon: mdi:cog
+
+          - type: tile
+            entity: cover.shelly_okap
+            name: Klapa okapu
+            icon: mdi:window-shutter
+
+          - type: tile
+            entity: switch.rekuperator_okap
+            name: Rekuperator (okap)
+            icon: mdi:hvac
+
+          - type: tile
+            entity: automation.wanas_zarzadzanie_okapem
+            name: WANAS - automatyzacja
+            icon: mdi:auto-mode
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: AWARIE (conditional - widoczna tylko gdy cos sie dzieje)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: conditional
+            conditions:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przegrzanie
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przeciazenie_mocowe
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przeciazenie_pradowe
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.shelly_okap_przepiecie
+                    state: "on"
+            card:
+              type: vertical-stack
+              cards:
+                - type: heading
+                  heading: AWARIE Shelly
+                  heading_style: title
+                  icon: mdi:alert
+                - type: entities
+                  entities:
+                    - entity: binary_sensor.shelly_okap_przegrzanie
+                      name: Przegrzanie
+                    - entity: binary_sensor.shelly_okap_przeciazenie_mocowe
+                      name: Przeciazenie mocowe
+                    - entity: binary_sensor.shelly_okap_przeciazenie_pradowe
+                      name: Przeciazenie pradowe
+                    - entity: binary_sensor.shelly_okap_przepiecie
+                      name: Przepiecie
+                  state_color: true
+
+  # ==========================================================================
+  # WIDOK 4: NIBE
+  # Cel: pelny obraz pompy ciepla, ale z hierarchia waznosci.
+  # Hydraulika i sterowanie schowane na dole.
+  # ==========================================================================
+  - title: NIBE
+    path: nibe
+    icon: mdi:heat-pump
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # BLOK 1: NA CO DZIEN
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Status
+            heading_style: title
+            icon: mdi:heat-pump
+
+          - type: tile
+            entity: binary_sensor.nibe_s1156_13_em_3x400v_alarm
+            name: Alarm
+            icon: mdi:alert-octagon
+
+          - type: tile
+            entity: binary_sensor.nibe_s1156_13_em_3x400v_lacznosc
+            name: Lacznosc
+            icon: mdi:lan-connect
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_current_outdoor_temperature_bt1
+            name: Temp. zewnetrzna BT1
+            icon: mdi:thermometer
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_hot_water_temperature
+            name: CWU
+            icon: mdi:water-boiler
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_hot_water_charging_bt6
+            name: CWU - ladowanie BT6
+            icon: mdi:water-thermometer
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_current_compressor_frequency
+            name: Sprezarka
+            icon: mdi:engine
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_instantaneous_used_power
+            name: Moc chwilowa
+            icon: mdi:flash
+
+      # ----------------------------------------------------------------------
+      # BLOK 2: ENERGIA
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Energia
+            heading_style: title
+            icon: mdi:lightning-bolt
+
+          - type: history-graph
+            title: Pobor mocy - 24h
+            hours_to_show: 24
+            entities:
+              - entity: sensor.nibe_s1156_13_em_3x400v_energy_log_current_power_consumption
+              - entity: sensor.nibe_s1156_13_em_3x400v_system_power_consumption
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_tot_consumption
+            name: Zuzycie laczne
+            icon: mdi:counter
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_tot_production
+            name: Produkcja laczna
+            icon: mdi:counter
+
+      # ----------------------------------------------------------------------
+      # BLOK 3: HYDRAULIKA (na koncu - rzadko uzywane na co dzien)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Hydraulika
+            heading_style: subtitle
+            icon: mdi:water-pump
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_brine_in_bt10
+            name: Brine in BT10
+            icon: mdi:thermometer-low
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_brine_out_bt11
+            name: Brine out BT11
+            icon: mdi:thermometer-low
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_supply_line_bt2
+            name: Supply BT2
+            icon: mdi:thermometer-high
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_return_line_bt3
+            name: Return BT3
+            icon: mdi:thermometer-high
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_average_temperature_bt1
+            name: Srednia BT1
+            icon: mdi:thermometer-lines
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_heating_medium_pump_speed_gp1
+            name: Pompa GP1 (predkosc)
+            icon: mdi:pump
+
+          - type: tile
+            entity: sensor.nibe_s1156_13_em_3x400v_brine_pump_speed_gp2
+            name: Pompa GP2 (predkosc)
+            icon: mdi:pump
+
+          - type: tile
+            entity: binary_sensor.nibe_s1156_13_em_3x400v_pump_heating_medium_gp1
+            name: Pompa GP1 (status)
+            icon: mdi:pump
+
+          - type: tile
+            entity: binary_sensor.nibe_s1156_13_em_3x400v_pump_brine_gp2
+            name: Pompa GP2 (status)
+            icon: mdi:pump
+
+      # ----------------------------------------------------------------------
+      # BLOK 4: STEROWANIE (na samym dole - bezpieczenstwo wzgledem przypadkow)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Sterowanie
+            heading_style: subtitle
+            icon: mdi:tune
+
+          - type: tile
+            entity: switch.nibe_s1156_13_em_3x400v_more_hot_water
+            name: Wiecej CWU
+            icon: mdi:water-plus
+
+          - type: tile
+            entity: switch.nibe_s1156_13_em_3x400v_quick_water_heating
+            name: Szybkie grzanie CWU
+            icon: mdi:water-boiler-alert
+
+          - type: tile
+            entity: switch.nibe_s1156_13_em_3x400v_smart_control
+            name: Smart control
+            icon: mdi:auto-mode
+
+  # ==========================================================================
+  # WIDOK 5: SYSTEM
+  # Cel: stan HA, backup, aktualizacje, MQTT/ComfortClick.
+  # ==========================================================================
+  - title: System
+    path: system
+    icon: mdi:cog
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: UPTIME
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Uptime
+            heading_style: title
+            icon: mdi:heart-pulse
+
+          - type: tile
+            entity: input_boolean.uptime_alert_aktywny
+            name: Alert aktywny
+            icon: mdi:alert
+
+          - type: markdown
+            content: |
+              **Ostatni alert:** {{ states('input_text.uptime_ostatni_alert') }}
+
+          - type: tile
+            entity: automation.uptime_kuma_webhook
+            name: Automatyzacja webhook
+            icon: mdi:webhook
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: BACKUP
+      # backup_last_*, next_scheduled - sa unknown, do Diag, nie tutaj.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Backup
+            heading_style: title
+            icon: mdi:backup-restore
+
+          - type: tile
+            entity: sensor.backup_backup_manager_state
+            name: Stan backup managera
+            icon: mdi:backup-restore
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: AKTUALIZACJE (conditional - tylko te ktore on)
+      # Encje update z unknown (czujka_tuya, sonoff) trafiaja do Diag.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Aktualizacje
+            heading_style: title
+            icon: mdi:update
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.home_assistant_core_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.home_assistant_core_update
+              name: HA Core
+              icon: mdi:home-assistant
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.home_assistant_operating_system_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.home_assistant_operating_system_update
+              name: HA OS
+              icon: mdi:linux
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.home_assistant_supervisor_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.home_assistant_supervisor_update
+              name: HA Supervisor
+              icon: mdi:cog-outline
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.mosquitto_broker_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.mosquitto_broker_update
+              name: Mosquitto
+              icon: mdi:server-network
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.hacs_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.hacs_update
+              name: HACS
+              icon: mdi:store
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.file_editor_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.file_editor_update
+              name: File editor
+              icon: mdi:file-edit
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: update.terminal_ssh_update
+                state: "on"
+            card:
+              type: tile
+              entity: update.terminal_ssh_update
+              name: Terminal & SSH
+              icon: mdi:console
+
+          # Markdown info gdy ZADNA aktualizacja niedostepna - opcjonalne
+          # uproszczenie: jesli wszystkie sa off, ta sekcja po prostu jest
+          # pusta i pokazuje sam heading. Akceptowalne na v1.
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: MQTT / COMFORTCLICK
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: MQTT / ComfortClick
+            heading_style: title
+            icon: mdi:bridge
+
+          - type: markdown
+            content: |
+              **Topic:** `comfortclick/droga/human`
+              **Payload:** `ON` po wykryciu czlowieka, `OFF` po 2 min braku detekcji.
+              **Source:** `binary_sensor.hdw3849_droga_smart_motion_human`
+              **Bridge:** automatyzacja HA -> broker `core-mosquitto`.
+
+              ComfortClick nie jest jeszcze podlaczony - temat zostawiony na pozniej.
+
+          - type: tile
+            entity: automation.droga_dahua_human_motion_do_comfortclick_mqtt
+            name: Automatyzacja kamera -> MQTT
+            icon: mdi:auto-mode
+
+          - type: tile
+            entity: binary_sensor.hdw3849_droga_smart_motion_human
+            name: Source - human (droga)
+            icon: mdi:human
+
+  # ==========================================================================
+  # WIDOK 6: DIAG
+  # Cel: poczekalnia dla encji unavailable/unknown + diagnostyka,
+  #      ktorej nie chce widziec na co dzien.
+  # ==========================================================================
+  - title: Diag
+    path: diag
+    icon: mdi:wrench
+    type: sections
+    max_columns: 2
+    sections:
+
+      # ----------------------------------------------------------------------
+      # OSTRZEZENIE
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: markdown
+            content: |
+              # Diagnostyka
+
+              Ten widok zawiera encje **unavailable / unknown / rzadko uzywane**.
+              Nie polegaj na ich wartosciach. Po naprawie encja powinna trafic
+              do wlasciwego widoku.
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: KAMERY GARAZ (unavailable)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Garaz - kamery (unavailable)
+            heading_style: subtitle
+            icon: mdi:garage-alert
+          - type: entities
+            entities:
+              - entity: camera.hdw2849_garaz_main
+              - entity: camera.hdw2849_garaz_sub
+              - entity: light.hdw2849_garaz_illuminator
+              - entity: light.hdw2849_garaz_infrared
+              - entity: switch.hdw2849_garaz_motion_detection
+              - entity: switch.hdw2849_garaz_smart_motion_detection
+              # Zamrozone w on przy offline kamerze - falszywe P0:
+              - entity: binary_sensor.hdw2849_garaz_motion_alarm
+                name: motion_alarm (zamrozone w on)
+              - entity: binary_sensor.hdw2849_garaz_smart_motion_human
+                name: smart_motion_human (zamrozone w on)
+            state_color: true
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: SONOFF (unavailable)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Sonoff sypialnia (unavailable)
+            heading_style: subtitle
+            icon: mdi:bed-empty
+          - type: entities
+            entities:
+              - entity: sensor.sonoff_temperatura
+              - entity: sensor.sonoff_wilgotnosc
+              - entity: sensor.sonoff_bateria
+              - entity: button.sonoff_zidentyfikuj
+              - entity: update.sonoff_firmware
+            state_color: true
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: SHELLY 2PMG4
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Shelly 2PMG4 (unavailable)
+            heading_style: subtitle
+            icon: mdi:power-plug-off
+          - type: entities
+            entities:
+              - entity: switch.shelly2pmg4_98a3167b3980_output_0
+              - entity: switch.shelly2pmg4_98a3167b3980_output_1
+            state_color: true
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: TCL TV
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: TCL Smart TV (unavailable)
+            heading_style: subtitle
+            icon: mdi:television-off
+          - type: entities
+            entities:
+              - entity: media_player.tcl_smart_tv
+            state_color: true
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: BUTTONY ZIDENTYFIKUJ / RESTART (unknown)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Buttony pomocnicze (unknown)
+            heading_style: subtitle
+            icon: mdi:gesture-tap-button
+          - type: entities
+            entities:
+              - entity: button.czujka_tuya_zidentyfikuj
+              - entity: button.rekuperator_okap_uruchom_ponownie
+              - entity: button.shelly_okap_uruchom_ponownie
+              - entity: update.czujka_tuya_firmware
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: BACKUP - HISTORIA (unknown)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Backup - historia (unknown)
+            heading_style: subtitle
+            icon: mdi:backup-restore
+          - type: entities
+            entities:
+              - entity: sensor.backup_last_attempted_automatic_backup
+              - entity: sensor.backup_last_successful_automatic_backup
+              - entity: sensor.backup_next_scheduled_automatic_backup
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: FIRMWARE URZADZEN (off, ale zalezy nam, aby miec pod reka)
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Firmware urzadzen
+            heading_style: subtitle
+            icon: mdi:chip
+          - type: entities
+            entities:
+              - entity: update.shelly_okap_firmware
+              - entity: update.rekuperator_okap_firmware
+              - entity: update.nibe_s1156_13_em_3x400v_firmware
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: BATERIE
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Baterie urzadzen
+            heading_style: subtitle
+            icon: mdi:battery
+          - type: entities
+            entities:
+              - entity: sensor.czujka_tuya_bateria
+              - entity: sensor.s23u_battery_level
+              - entity: sensor.tablet_huawei_battery_level
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: SHELLY OKAP - WEJSCIA BINARNE
+      # Diagnostyka stykow fizycznych - normalnie nie potrzebne na co dzien.
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Shelly okap - wejscia binarne
+            heading_style: subtitle
+            icon: mdi:electric-switch
+          - type: entities
+            entities:
+              - entity: binary_sensor.shelly_okap_wejscie_0
+              - entity: binary_sensor.shelly_okap_wejscie_1
+              - entity: binary_sensor.rekuperator_okap_wejscie_0
+            state_color: true
+
+      # ----------------------------------------------------------------------
+      # SEKCJA: KAMERY - VIDEO LOSS / BLIND
+      # ----------------------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Kamery - sygnal video
+            heading_style: subtitle
+            icon: mdi:video-off
+          - type: entities
+            entities:
+              - entity: binary_sensor.hdw3849_droga_video_blind
+              - entity: binary_sensor.hdw3849_droga_video_loss
+              - entity: binary_sensor.hdw3849_droga_alarm_local
+              - entity: binary_sensor.hdw3849_podworko_video_blind
+              - entity: binary_sensor.hdw3849_podworko_video_loss
+              - entity: binary_sensor.hdw3849_podworko_alarm_local
+            state_color: true
+
+# =============================================================================
+# WARIANT B - wgranie przez configuration.yaml (do version control)
+#
+# Krok 1: skopiuj ten plik (od linii "title:" w gore) do:
+#   /config/dashboards/dom-2-0.yaml
+#
+# Krok 2: dodaj do /config/configuration.yaml:
+#
+#   lovelace:
+#     mode: storage   # zostawia istniejace UI dashboards
+#     dashboards:
+#       lovelace-dom-2-0:
+#         mode: yaml
+#         title: Dom 2.0
+#         icon: mdi:home-variant
+#         show_in_sidebar: true
+#         filename: dashboards/dom-2-0.yaml
+#
+# Krok 3: zrestartuj HA (Settings -> Developer Tools -> Restart).
+#
+# Wtedy sciezki navigation_path beda dzialac jako:
+#   /lovelace-dom-2-0/dom
+#   /lovelace-dom-2-0/kamery
+#   itp.
+# UWAGA: w sekcji A na widoku Dom uzywam sciezek /dashboard-dom-2-0/...
+# Po wgraniu przez wariant B trzeba je zamienic na /lovelace-dom-2-0/...
+# Najlatwiej przez Find & Replace w edytorze.
+# =============================================================================
